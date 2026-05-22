@@ -35,6 +35,15 @@ export class ErrorBoundary extends Component<
     window.location.reload()
   }
 
+  isGoogleTranslateError(error: Error): boolean {
+    return (
+      error instanceof DOMException &&
+      (error.message.includes('insertBefore') ||
+        error.message.includes('removeChild')) &&
+      error.name === 'NotFoundError'
+    )
+  }
+
   render() {
     if (!this.state.error) return this.props.children
 

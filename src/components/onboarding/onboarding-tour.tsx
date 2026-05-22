@@ -70,7 +70,9 @@ export function OnboardingTour() {
   }, [mounted])
 
   // Don't render Joyride at all during SSR — prevents localStorage/DOM errors
-  if (!mounted) return null
+  // Don't render Joyride until the tour should actually run — prevents
+  // React 19 compatibility crash in react-joyride's portal-based rendering
+  if (!mounted || !run) return null
 
   const handleJoyrideCallback = (data: CallBackProps) => {
     const { action, status } = data
@@ -153,7 +155,7 @@ export function OnboardingTour() {
   return (
     <Joyride
       steps={tourSteps}
-      run={run}
+      run={true}
       continuous
       showProgress
       showSkipButton

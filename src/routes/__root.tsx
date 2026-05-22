@@ -414,6 +414,52 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             __html: wrapInlineScript(themeColorScript),
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: wrapInlineScript(`
+          // Layer 1 — DOM monkey-patch: prevents React commit-phase crash
+          // when Google Translate removes/replaces DOM nodes (wrapping text
+          // in <font>). Makes insertBefore/removeChild handle removed refs
+          // without throwing NotFoundError.
+          (function() {
+            var origIB = Node.prototype.insertBefore;
+            Node.prototype.insertBefore = function(n, r) {
+              if (r && r.parentNode !== this) {
+                return this.appendChild(n);
+              }
+              return origIB.call(this, n, r);
+            };
+            var origRC = Node.prototype.removeChild;
+            Node.prototype.removeChild = function(c) {
+              if (c.parentNode !== this) {
+                return c;
+              }
+              return origRC.call(this, c);
+            };
+          })();
+
+          // Layer 2 — fallback reload if something slips past the patch.
+          (function() {
+            var attempts = 0;
+            var last = 0;
+            window.addEventListener('error', function(e) {
+              var err = e.error;
+              if (err && err.name === 'NotFoundError' &&
+                  (err.message.indexOf('insertBefore') !== -1 ||
+                   err.message.indexOf('removeChild') !== -1)) {
+                e.preventDefault();
+                var now = Date.now();
+                if (attempts < 3 && (now - last) > 10000) {
+                  attempts++;
+                  last = now;
+                  window.location.reload();
+                }
+              }
+            });
+          })();
+        `),
+          }}
+        />
       </head>
       <body>
         <div id="splash-screen" aria-hidden="true" style={{ display: 'none' }} />
